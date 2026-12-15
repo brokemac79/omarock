@@ -470,7 +470,10 @@ def main():
     args=parser.parse_args()
     import storage
     os.umask(0o077)
-    storage.prepare(CONFIG, STATE)
+    try:
+        storage.prepare(CONFIG, STATE)
+    except (OSError, ValueError) as error:
+        sys.exit(f"OmaRock storage unavailable: {error}")
     if args.command=='auth':
         asyncio.run(auth_stdio());return
     try:
@@ -513,7 +516,7 @@ def main():
                                  for k,v in schedules.items()],'controlsEnabled':load(CONFIG/'config.json',{}).get('allow_control') is True,'outcomes':list(load(STATE/'schedule-journal.json',{}).values())[-10:]}
         elif args.command=='scheduler-tick':
             import scheduler
-            journal=load(STATE/'schedule-journal.json',{})
+            journal=storage.scheduler_journal(STATE)
             async def dispatch(schedule):
                 plan={'floor':schedule['floor'],'confirmedFloor':schedule['floor'],'mode':schedule['mode'],'passes':1,'scope':'floor' if schedule['room'] is None else 'rooms','rooms':[] if schedule['room'] is None else [schedule['room']]}
                 # execute rechecks current map, busy, battery, errors and control lock.

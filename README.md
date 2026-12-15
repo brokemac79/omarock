@@ -105,6 +105,27 @@ remain locked. Use the official Roborock app for commissioned device schedules.
 
 ### Upgrading shared storage
 
+**If using the optional scheduler, before updating or launching any new helper:**
+
+1. Run `systemctl --user stop omarock-scheduler.timer`. Wait for
+   `systemctl --user is-active omarock-scheduler.service` to report
+   `inactive` and let any manually started old helpers finish. Do not
+   kill a running clean request or start another old helper.
+2. Update the plugin and run the offline command below. A busy or unsafe
+   legacy device lock or an ambiguous journal blocks migration. Resolve
+   errors before continuing. The lock only protects the copy: it cannot
+   stop an old timer firing later.
+3. Check stderr and compare schedules and reservations locally. For a
+   first migration, set `root="${XDG_STATE_HOME:-$HOME/.local/state}"`
+   and for each existing legacy file (`f=schedules.json`, then
+   `f=schedule-journal.json`) run
+   `cmp -s "$root/omarock/$f" "$root/io.github.brokemac79.omarock/$f" && echo match`.
+   A journal may be absent before the first reservation. If files differ
+   or expected records are missing, keep the timer stopped and reconcile
+   reservations manually; never overwrite newer state or clear the journal.
+4. Only once verified, run `systemctl --user start omarock-scheduler.timer`
+   if it was running before.
+
 Before removing the unrelated music player, run `python3 omarock.py cached`
 from the updated plugin directory (offline). Check stderr for skipped files.
 All commands first check the old `omarock/` folders under XDG_CONFIG_HOME

@@ -1,4 +1,6 @@
 """Copy recognised Roborock records from shared Linux storage, never move them."""
+from contextlib import ExitStack
+import fcntl
 import json
 import os
 import re
@@ -85,21 +87,50 @@ def read_verified(directory, name, check):
     warn(name)
 
 
-def migrate(folder, checks):
-    legacy = folder.parent / 'omarock'
+def legacy_dir(stack, folder, *, required_safe=False):
     try:
-        directory = os.open(legacy, os.O_DIRECTORY | os.O_NOFOLLOW)
+        directory = os.open(folder.parent / 'omarock', os.O_DIRECTORY | os.O_NOFOLLOW)
     except FileNotFoundError:
-        return
+        return None
     except OSError:
         warn('omarock directory')
-        return
+        if required_safe:
+            raise
+        return None
+    stack.callback(os.close, directory)
+    return directory
+
+
+def lock_legacy(stack, directory):
     try:
+        fd = os.open('device.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     dir_fd=directory)
+    except FileNotFoundError:
+        return  # Never create a lock in shared storage.
+    stack.callback(os.close, fd)
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
+        raise ValueError('Unsafe legacy device.lock')
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise ValueError('Legacy OmaRock helper busy; stop timer and retry after it finishes') from None
+
+
+def migrate(directory, folder, checks):
+    if directory is not None:
         for name, check in checks.items():
             destination = folder / name
             if os.path.lexists(destination):
                 continue
+            if name == 'schedule-journal.json':
+                try:
+                    os.stat(name, dir_fd=directory, follow_symlinks=False)
+                except FileNotFoundError:
+                    continue  # No reservations yet.
             raw = read_verified(directory, name, check)
+            if raw is None and name == 'schedule-journal.json':
+                raise ValueError('Cannot safely import schedule-journal.json')
             if raw is None:
                 continue
             # Publish complete 0600 files atomically, even with concurrent helpers.
@@ -110,8 +141,6 @@ def migrate(folder, checks):
                     os.link(tmp.name, destination)
                 except FileExistsError:
                     pass
-    finally:
-        os.close(directory)
 
 
 def prepare(config, state):
@@ -123,4 +152,21 @@ def prepare(config, state):
         for name in checks.keys() | {'device.lock'}:
             if (folder / name).is_symlink():
                 raise ValueError(f'Unsafe OmaRock destination: {name}')
-        migrate(folder, checks)
+    with ExitStack() as stack:
+        old = legacy_dir(stack, state, required_safe=True)
+        if old is not None:
+            lock_legacy(stack, old)
+        migrate(legacy_dir(stack, config), config, {'config.json': settings})
+        # STATE publishes the journal before schedules.
+        migrate(old, state, STATE)
+
+
+def scheduler_journal(state):
+    path = state / 'schedule-journal.json'
+    try:
+        data = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+    except FileNotFoundError:
+        return {}
+    if data != {} and not STATE[path.name](data):
+        raise ValueError('Invalid schedule-journal.json')
+    return data
