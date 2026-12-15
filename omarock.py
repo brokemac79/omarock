@@ -13,8 +13,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-STATE = Path(os.environ.get('XDG_STATE_HOME', Path.home()/'.local/state'))/'omarock'
-CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', Path.home()/'.config'))/'omarock'
+APP_ID = 'io.github.brokemac79.omarock'
+STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/APP_ID
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/APP_ID
 
 def private_dir(path):
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -23,7 +24,7 @@ def private_dir(path):
 def save(path, value):
     private_dir(path.parent)
     tmp = path.with_suffix(path.suffix+'.tmp')
-    fd = os.open(tmp, os.O_WRONLY|os.O_CREAT|os.O_TRUNC, 0o600)
+    fd = os.open(tmp, os.O_WRONLY|os.O_CREAT|os.O_TRUNC|os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'w') as f:
         json.dump(value, f)
     os.replace(tmp, path)
@@ -83,7 +84,7 @@ class Robot:
             device = await manager.get_device(device_id)
         elif len(devices)==1:
             device = devices[0]
-        else: raise ValueError('Set device_id in ~/.config/omarock/config.json; multiple or no devices found')
+        else: raise ValueError(f'Set device_id in {CONFIG}/config.json; multiple or no devices found')
         if not device.v1_properties: raise ValueError('Only Roborock V1 devices are supported in this alpha')
         account = getattr(self.context.connection_cache().user_data.rriot, "u", None)
         self.schedule_target = schedule_target(account, device.duid)
@@ -467,9 +468,10 @@ def main():
     parser.add_argument('command',choices=['snapshot','cached','bar','action','auth','import-maps','planner','save-plan','schedules','save-schedule','delete-schedule','scheduler-tick','room-preferences','save-room-preference'])
     parser.add_argument('--request',default='{}')
     args=parser.parse_args()
-    private_dir(STATE);private_dir(CONFIG)
+    import storage
+    os.umask(0o077)
+    storage.prepare(CONFIG, STATE)
     if args.command=='auth':
-        os.umask(0o077)
         asyncio.run(auth_stdio());return
     try:
         if args.command in ('snapshot','import-maps','action','scheduler-tick','save-schedule','delete-schedule'):
