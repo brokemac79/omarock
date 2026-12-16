@@ -1,7 +1,7 @@
 [project]
 name = "omarock"
-version = "0.1.0"
+version = "0.2.0"
 description = "Roborock controls and maps for Omarchy"
 requires-python = ">=3.12"
 license = "MIT"
-dependencies = ["python-roborock[cli]==7.23.2"]
+dependencies = ["python-roborock==7.23.2"]

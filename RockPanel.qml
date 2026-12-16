@@ -104,7 +104,7 @@ Ui.Panel {
         stdout: StdioCollector {onStreamFinished:{try{schedule.rows=JSON.parse(text).rows||[]}catch(e){root.actionMessage="Cannot read cleaning plans"}}}
     }
     function open() { if(!report.authPresent)tab=3;controller.show(); focusTimer.restart() }
-    Timer { id: focusTimer; interval: 150; onTriggered: {catcher.forceActiveFocus(); if(!focusApp.running)focusApp.running=true} }
+    Timer { id: focusTimer; interval: 150; onTriggered: {if(catcher.visible)catcher.forceActiveFocus(); if(!focusApp.running)focusApp.running=true} }
     Process { id: focusApp; command: ["hyprctl","dispatch",'hl.dsp.focus({ window = "title:^OmaRock$" })'] }
     FloatingWindow {
         id: appWindow
@@ -115,10 +115,22 @@ Ui.Panel {
         implicitHeight: 900
         minimumSize: Qt.size(860, 600)
         onVisibleChanged: { if(!visible && root.opened)root.close() }
+        WelcomePane {
+            anchors.fill: parent
+            visible: !catcher.visible
+            phase: root.hostWidget ? root.hostWidget.phase : "checking"
+            onInstallRequested: root.hostWidget.prepare(true)
+            onCheckRequested: root.hostWidget.prepare(false)
+            onDismissed: root.close()
+            Keys.onEscapePressed: root.close()
+            focus: visible
+        }
         FocusScope {
             id: catcher
+            visible: !!root.python
+            enabled: visible
             anchors.fill: parent
-            focus: true
+            focus: visible
             Keys.onPressed: function(event) {
                 if(event.key===Qt.Key_Escape) { if(root.pending)root.pending=null;else root.close();event.accepted=true }
                 else if(root.tab===0 && (event.key===Qt.Key_Plus || event.key===Qt.Key_Equal)) {mapViewport.zoom=Math.min(5,mapViewport.zoom*1.25);event.accepted=true}

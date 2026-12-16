@@ -15,6 +15,7 @@ Column {
     width: parent.width
     spacing: 8
     onFloorChanged: {room=-1;load()}
+    onPythonChanged: if (python && base) Qt.callLater(load)
     Component.onCompleted: load()
     function load() { if(python && base && !reader.running)reader.running=true }
     function edit(id) {

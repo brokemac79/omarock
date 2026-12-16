@@ -1,3 +1,7 @@
+# 0.2.0 candidate — local checks
+
+121 tests passed including Qt gestures. Clean isolated setup and repeat detection passed on Linux ARM64. Linux x86-64 wheel installation checked separately. Welcome pane exercised offscreen with substitute theme values. Pending: real Omarchy validation, fresh launch, upgrades, sign-in and removal. No marketplace approval for this candidate.
+
 # Verification — 20 November 2026
 
 The first browser-based implementation was rejected by Martin. It is superseded by a native QML plugin and attached Omarchy panel. No browser/server routes remain in the current implementation. Prior web UI checks do NOT count as native UI verification.
@@ -17,7 +21,7 @@ The first browser-based implementation was rejected by Martin. It is superseded 
 ## Not verified
 - Saros physical room/floor/zone cleaning, mode setting and pause/dock. Default lock remains on.
 - Other-floor image retrieval; historical per-room coverage when room IDs are absent.
-- Marketplace packaging/submission. Repository remains private.
+- Historical note: 0.1.0 was subsequently approved under manual setup (marketplace issue #15730).
 
 ## Standalone app clarification (17:48 UTC)
 Martin requested the full mockup as its own app, not an attached bar popup. RockPanel now contains a compositor-managed native FloatingWindow with a sidebar. Both launcher and bar open/focus this window. Verified Hyprland client title OmaRock (class org.quickshell), own workspace, close removes the client, launcher reopens it, and launching from another workspace focuses the existing window. Keyboard view switching and actual cached map rendering visually checked. No OmaRock runtime errors in final shell log; 18 tests pass. Narrow tiled windows preserve minimum content width with scrolling. No browser, WebView, external listening service, or robot actuation.
@@ -26,3 +30,6 @@ Martin requested the full mockup as its own app, not an attached bar popup. Rock
 Implemented Connection email/code form; no terminal required. JSON-lines process protocol sends email and code over stdin, never argv. Auth stderr consumed, vendor logs disabled, raw API errors/tokens never echoed. Six-digit code masked and cleared on verify/cancel/exit. Closing the app cancels an unfinished login. Successful session saved atomically with 0600 permission; failed attempts preserve the previous session and home-directory permissions. Refresh pauses during auth and runs automatically after success.
 
 32 tests pass, including success/retry/cancel/expiry/network/save-error paths with injected fake clients, secret-output checks, file modes, and cached-state validation. Actual native form rendered on Omarchy without app runtime errors. Isolated native form QA with an explicitly simulated helper verified request→code field→verify→signed-in signal, plus clearing email/code. No email was sent in QA; no real account sign-in has been claimed. Actual Roborock email delivery and successful account verification await Martin entering his own email/code in the app.
+
+## 0.2.0 local core SDK candidate
+Compared Linux x86-64 Python 3.12 wheel targets at matching pins: CLI 60,464 KiB / 28 distributions; core 43,792 KiB / 20. Excludes Python, bytecode and download caches. Native Linux ARM64 isolated setup and readiness passed. Synthetic CLI → core → CLI session and map cache check passed with SDK 7.23.2. 124 tests passed including offscreen Qt gestures. No live account, robot or integrated Omarchy desktop test for this candidate. Local capability detection still reports package management; not a marketplace approval.
