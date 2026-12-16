@@ -28,13 +28,13 @@ No credentials or configuration from the developer are needed. Click the robot b
 
 ## Remove
 
-Run `omarchy plugin remove io.github.brokemac79.omarock`. If you copied the desktop launcher, remove `~/.local/share/applications/omarock.desktop` as well. If you manually enabled the optional scheduler, disable and stop its user timer before removing the plugin. The Python environment, configuration and local map/history cache are separate; you can retain them for a reinstall or move the OmaRock directories under `~/.local/share`, `~/.config` and `~/.local/state` to a private backup. The vendor credential cache (`~/.roborock`) may be shared with other Roborock tools and is not removed by the plugin manager.
+Run `omarchy plugin remove io.github.brokemac79.omarock`. If you copied the desktop launcher, remove `~/.local/share/applications/omarock.desktop` as well. If you manually enabled the optional scheduler, disable and stop its user timer before removing the plugin. The Python environment, configuration and local map/history cache are separate; you can retain them for a reinstall or back up the venv and the two private directories below. The vendor credential cache (`~/.roborock`) may be shared with other Roborock tools and is not removed by the plugin manager.
 
 ## Account and private data
 
 **Sign in inside the app:** open OmaRock → Connection, enter your Roborock account email, click **Send email code**, then enter the six-digit code and click **Sign in**. The app refreshes automatically. No terminal or password needed. Cancel or close the window to cancel an unfinished sign-in. Codes are passed over a private stdin pipe, kept only in memory, never logged, stored or put in command-line arguments. Request errors, invalid codes and expiry are shown in the form. Successful credentials replace the vendor cache atomically with mode 0600; an unsuccessful attempt preserves any existing session.
 
-Email-code login uses the vendor library’s credential cache in `~/.roborock`. Never put credentials in the repository or issues. If several devices exist, set `device_id` in private `~/.config/omarock/config.json` (0600). Private snapshots and maps are under `~/.local/state/omarock/` (0700). Robot traffic may use Roborock’s cloud; the native interface itself has no web service or analytics.
+Email-code login uses the vendor library’s credential cache in `~/.roborock`. Never put credentials in the repository or issues. If several devices exist, set `device_id` in private `~/.config/io.github.brokemac79.omarock/config.json` (0600). Private snapshots and maps are under `~/.local/state/io.github.brokemac79.omarock/` (0700). Robot traffic may use Roborock’s cloud; the native interface itself has no web service or analytics.
 
 ## Safety / commissioning
 
@@ -76,7 +76,7 @@ Imported history currently lacks trustworthy room-and-cleaning-mode attribution;
 last-clean dates therefore remain unknown. Existing floor activity remains under
 History. A future scheduler needs explicit commissioning, sleep/offline recovery,
 physical-floor availability and reliable completion tracking before automation
-can be enabled. Local plans are private (`~/.local/state/omarock/plans.json`).
+can be enabled. Local plans are private (`~/.local/state/io.github.brokemac79.omarock/plans.json`).
 
 
 ### Timed desktop schedules
@@ -102,3 +102,42 @@ Other due jobs may be skipped if the robot is busy: no cleaning queue is implied
 
 No live scheduled cleaning has been commissioned/tested yet. Automated starts
 remain locked. Use the official Roborock app for commissioned device schedules.
+
+### Upgrading shared storage
+
+**If using the optional scheduler, before updating or launching any new helper:**
+
+1. Run `systemctl --user stop omarock-scheduler.timer`. Wait for
+   `systemctl --user is-active omarock-scheduler.service` to report
+   `inactive` and let any manually started old helpers finish. Do not
+   kill a running clean request or start another old helper.
+2. Update the plugin and run the offline command below. A busy or unsafe
+   legacy device lock or an ambiguous journal blocks migration. Resolve
+   errors before continuing. The lock only protects the copy: it cannot
+   stop an old timer firing later.
+3. Check stderr and compare schedules and reservations locally. For a
+   first migration, set `root="${XDG_STATE_HOME:-$HOME/.local/state}"`
+   and for each existing legacy file (`f=schedules.json`, then
+   `f=schedule-journal.json`) run
+   `cmp -s "$root/omarock/$f" "$root/io.github.brokemac79.omarock/$f" && echo match`.
+   A journal may be absent before the first reservation. If files differ
+   or expected records are missing, keep the timer stopped and reconcile
+   reservations manually; never overwrite newer state or clear the journal.
+4. Only once verified, run `systemctl --user start omarock-scheduler.timer`
+   if it was running before.
+
+Before removing the unrelated music player, run `python3 omarock.py cached`
+from the updated plugin directory (offline). Check stderr for skipped files.
+All commands first check the old `omarock/` folders under XDG_CONFIG_HOME
+(default `~/.config`) and XDG_STATE_HOME (default `~/.local/state`).
+New writes use `io.github.brokemac79.omarock/` under those same roots.
+
+Only recognised Roborock config.json (device_id or allow_control, optionally
+desktop_notifications) and state records are copied: snapshot.json,
+floor-maps.json, history.json, path-captures.json, alerts.json, plans.json,
+room-preferences.json, schedules.json, schedule-journal.json and requests.jsonl.
+Directories are 0700 and copies 0600. Existing files win; missing copies can
+be reimported on subsequent starts. Empty, malformed or ambiguous candidates
+are reported by name only. Links, locks, temporary files and unrelated data
+are not imported. Legacy copies remain private data: do not delete entire
+shared directories. The venv and vendor login cache have not moved.

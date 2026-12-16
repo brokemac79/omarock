@@ -31,7 +31,7 @@ class CachedTests(unittest.TestCase):
     def test_cached_robot_error_is_not_helper_failure(self):
         import json,os,subprocess,sys,tempfile
         with tempfile.TemporaryDirectory() as tmp:
-            state=Path(tmp)/'omarock';state.mkdir();(state/'snapshot.json').write_text(json.dumps({'error':'none','battery':100}))
+            state=Path(tmp)/m.APP_ID;state.mkdir();(state/'snapshot.json').write_text(json.dumps({'error':'none','battery':100}))
             env=dict(os.environ,HOME=tmp,XDG_STATE_HOME=tmp,XDG_CONFIG_HOME=tmp)
             result=subprocess.run([sys.executable,str(Path(m.__file__)),'cached'],env=env,capture_output=True,text=True,check=True)
             value=json.loads(result.stdout)
