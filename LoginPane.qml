@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 
 Column {
     id: root
@@ -13,7 +14,7 @@ Column {
     property string message: ""
     property bool cancelled: false
     readonly property bool authActive: auth.running
-    readonly property color muted: Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.65)
+    readonly property color muted: Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.65)
     signal signedIn()
     spacing: 14
     function start() {
@@ -58,7 +59,7 @@ Column {
             if(root.phase!=="signed_in" && root.phase!=="error" && root.phase!=="expired") {root.phase="error";root.message="Sign-in stopped. Please try again."}
         }
     }
-    Text {text:root.signedInAlready?"Connect another session":"Sign in to Roborock";font.family:Style.font.family;font.pixelSize:22;color:Color.foreground}
+    Text {text:root.signedInAlready?"Connect another session":"Sign in to Roborock";font.family:Style.font.family;font.pixelSize:22;color:Commons.Color.foreground}
     Text {width:parent.width;text:"Use the email from your Roborock app. We’ll email a one-time code—no password or terminal required.";wrapMode:Text.WordWrap;font.family:Style.font.family;font.pixelSize:12;color:root.muted}
     Text {text:"ACCOUNT EMAIL";font.family:Style.font.family;font.pixelSize:10;color:root.muted}
     Controls.TextField {
@@ -67,17 +68,17 @@ Column {
         width: Math.min(parent.width,440)
         height: 42
         placeholderText: "you@example.com"
-        color:Color.foreground
+        color:Commons.Color.foreground
         placeholderTextColor:root.muted
-        selectionColor:Color.accent
-        selectedTextColor:Color.background
+        selectionColor:Commons.Color.accent
+        selectedTextColor:Commons.Color.background
         font.family:Style.font.family
         font.pixelSize:13
         maximumLength:254
         readOnly:auth.running
         inputMethodHints:Qt.ImhEmailCharactersOnly | Qt.ImhNoPredictiveText
         Accessible.name:"Roborock account email"
-        background:Rectangle {color:Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.055);radius:5;border.color:email.activeFocus?Color.accent:root.muted}
+        background:Rectangle {color:Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.055);radius:5;border.color:email.activeFocus?Commons.Color.accent:root.muted}
         onAccepted:root.start()
     }
     Row {
@@ -101,18 +102,18 @@ Column {
             validator:RegularExpressionValidator {regularExpression:/[0-9]{6}/}
             inputMethodHints:Qt.ImhDigitsOnly | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
             enabled:root.phase==="code_sent"
-            color:Color.foreground
+            color:Commons.Color.foreground
             placeholderTextColor:root.muted
-            selectionColor:Color.accent
-            selectedTextColor:Color.background
+            selectionColor:Commons.Color.accent
+            selectedTextColor:Commons.Color.background
             font.family:Style.font.family
             font.pixelSize:14
             Accessible.name:"Roborock verification code"
-            background:Rectangle {color:Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.055);radius:5;border.color:code.activeFocus?Color.accent:root.muted}
+            background:Rectangle {color:Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.055);radius:5;border.color:code.activeFocus?Commons.Color.accent:root.muted}
             onAccepted:root.verify()
         }
         RockButton {text:root.phase==="verifying"?"Verifying…":"Sign in";primary:true;available:root.phase==="code_sent" && code.acceptableInput;onClicked:root.verify()}
     }
-    Text {width:parent.width;text:root.message;visible:text!=="";wrapMode:Text.WordWrap;font.family:Style.font.family;font.pixelSize:12;color:Color.accent;Accessible.role:Accessible.AlertMessage}
+    Text {width:parent.width;text:root.message;visible:text!=="";wrapMode:Text.WordWrap;font.family:Style.font.family;font.pixelSize:12;color:Commons.Color.accent;Accessible.role:Accessible.AlertMessage}
     Text {width:parent.width;text:"Codes stay in memory and aren’t logged or stored. Your successful session is saved privately on this machine, outside the repository.";wrapMode:Text.WordWrap;font.family:Style.font.family;font.pixelSize:10;color:root.muted}
 }

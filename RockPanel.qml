@@ -4,6 +4,7 @@ import "RoomGeometry.js" as RoomGeometry
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui as Ui
 
 Ui.Panel {
@@ -44,7 +45,7 @@ Ui.Panel {
     readonly property var current: maps.find(function(m){return m.id===root.floor}) || ({rooms:[],name:"No floor"})
     readonly property bool activeFloor: floor===report.activeFloor
     readonly property bool writable: report.controlsEnabled===true && !stale && !fetching && !action.running && !importing
-    readonly property color muted: Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.6)
+    readonly property color muted: Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.6)
     signal refreshRequested()
     signal signedIn()
     signal mapsImported(var value)
@@ -110,7 +111,7 @@ Ui.Panel {
         id: appWindow
         title: "OmaRock"
         visible: root.opened
-        color: Color.background
+        color: Commons.Color.background
         implicitWidth: 1280
         implicitHeight: 900
         minimumSize: Qt.size(860, 600)
@@ -156,12 +157,12 @@ Ui.Panel {
                 id: sidebar
                 anchors {left:parent.left;top:parent.top;bottom:parent.bottom}
                 width:180
-                color: Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.025)
-                Rectangle {anchors.right:parent.right;width:1;height:parent.height;color:Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.12)}
+                color: Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.025)
+                Rectangle {anchors.right:parent.right;width:1;height:parent.height;color:Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.12)}
                 Column {
                     anchors {left:parent.left;right:parent.right;top:parent.top;margins:16;topMargin:30}
                     spacing:12
-                    Text {text:"◎  OMAROCK";color:Color.accent;font.family:Style.font.family;font.pixelSize:16;font.bold:true}
+                    Text {text:"◎  OMAROCK";color:Commons.Color.accent;font.family:Style.font.family;font.pixelSize:16;font.bold:true}
                     Text {text:"YOUR HOME, IN VIEW";color:root.muted;font.family:Style.font.family;font.pixelSize:9}
                     Item {width:1;height:20}
                     Repeater {
@@ -199,7 +200,7 @@ Ui.Panel {
                         Column {
                             width: parent.width-115
                             spacing: 5
-                            Text {text:"◎  OmaRock";font.family:Style.font.family;font.pixelSize:25;font.bold:true;color:Color.foreground}
+                            Text {text:"◎  OmaRock";font.family:Style.font.family;font.pixelSize:25;font.bold:true;color:Commons.Color.foreground}
                             Text {text:(root.report.name||"Roborock companion")+"  ·  NATIVE DESKTOP APP";font.family:Style.font.family;font.pixelSize:10;color:root.muted}
                         }
                         RockButton {text:root.fetching?"Updating…":"Refresh ↻";available:!root.fetching;onClicked:root.refreshRequested()}
@@ -208,13 +209,13 @@ Ui.Panel {
                         width: parent.width
                         height: warning.implicitHeight+22
                         radius: 5
-                        color: Qt.rgba(Color.accent.r,Color.accent.g,Color.accent.b,0.12)
+                        color: Qt.rgba(Commons.Color.accent.r,Commons.Color.accent.g,Commons.Color.accent.b,0.12)
                         Text {
                             id: warning
                             anchors{left:parent.left;right:parent.right;verticalCenter:parent.verticalCenter;leftMargin:12;rightMargin:12}
                             text: root.lastError ? root.lastError : !root.report.authPresent ? "Sign in under Connection to load live robot data. Cached map/status below are not live." : root.lastError ? root.lastError : root.stale ? "Cached data is stale. Refresh before relying on robot state." : !root.report.controlsEnabled ? "Read-only safety lock · cleaning controls await supervised commissioning." : "Live connection · review every request before sending."
                             wrapMode: Text.WordWrap
-                            color: Color.accent
+                            color: Commons.Color.accent
                             font.family: Style.font.family
                             font.pixelSize: 11
                         }
@@ -243,8 +244,8 @@ Ui.Panel {
                                     width: parent.width
                                     height: Math.min(360,width*0.65,Math.max(210,scroller.height-245))
                                     radius: 7
-                                    color: Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.045)
-                                    border.color: Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.12)
+                                    color: Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.045)
+                                    border.color: Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.12)
                                     id: mapViewport
                                     clip: true
                                     property real zoom: 1
@@ -334,9 +335,9 @@ Ui.Panel {
                                                 if(root.showRestrictions)for(var area of (layers.restrictions||[]))line(area.points,"#ff7676",area.points.length>2)
                                                 if(root.showObstacles)for(var obstacle of (layers.obstacles||[])){ctx.beginPath();ctx.arc(obstacle[0]*sx,obstacle[1]*sy,4,0,Math.PI*2);ctx.fillStyle="#ff9944";ctx.fill()}
                                                 var all=root.zones.slice();if(root.draft){if(mapPointer.resize>=0)all[mapPointer.resize]=root.draft;else all.push(root.draft)}
-                                                ctx.strokeStyle=Color.accent;ctx.lineWidth=2;ctx.fillStyle=Qt.rgba(Color.accent.r,Color.accent.g,Color.accent.b,0.22)
-                                                for(var zi=0;zi<all.length;zi++){var z=all[zi];var x=Math.min(z[0],z[2])*sx,y=Math.min(z[1],z[3])*sy,w=Math.abs(z[2]-z[0])*sx,h=Math.abs(z[3]-z[1])*sy;ctx.fillRect(x,y,w,h);ctx.strokeStyle=zi===root.selectedZone?"#ffffff":Color.accent;ctx.strokeRect(x,y,w,h)
-                                                    if(zi===root.selectedZone && root.scope===2 && !root.panMode){var r=6/mapViewport.zoom;ctx.fillStyle="#ffffff";for(var xx of [x,x+w])for(var yy of [y,y+h])ctx.fillRect(xx-r,yy-r,2*r,2*r);ctx.fillStyle=Qt.rgba(Color.accent.r,Color.accent.g,Color.accent.b,0.22)}
+                                                ctx.strokeStyle=Commons.Color.accent;ctx.lineWidth=2;ctx.fillStyle=Qt.rgba(Commons.Color.accent.r,Commons.Color.accent.g,Commons.Color.accent.b,0.22)
+                                                for(var zi=0;zi<all.length;zi++){var z=all[zi];var x=Math.min(z[0],z[2])*sx,y=Math.min(z[1],z[3])*sy,w=Math.abs(z[2]-z[0])*sx,h=Math.abs(z[3]-z[1])*sy;ctx.fillRect(x,y,w,h);ctx.strokeStyle=zi===root.selectedZone?"#ffffff":Commons.Color.accent;ctx.strokeRect(x,y,w,h)
+                                                    if(zi===root.selectedZone && root.scope===2 && !root.panMode){var r=6/mapViewport.zoom;ctx.fillStyle="#ffffff";for(var xx of [x,x+w])for(var yy of [y,y+h])ctx.fillRect(xx-r,yy-r,2*r,2*r);ctx.fillStyle=Qt.rgba(Commons.Color.accent.r,Commons.Color.accent.g,Commons.Color.accent.b,0.22)}
                                                 }
                                             }
                                         }
@@ -461,9 +462,9 @@ Ui.Panel {
                             Column {
                                 width:265
                                 spacing:6
-                                Text {text:root.label(root.report.state);color:Color.foreground;font.family:Style.font.family;font.pixelSize:22}
-                                Text {text:root.report.battery===undefined?"—":root.report.battery+"%";color:Color.accent;font.family:Style.font.family;font.pixelSize:28;font.bold:true}
-                                Text {text:"Clean water · "+root.label(root.report.cleanWater)+"\nDirty water · "+root.label(root.report.dirtyWater);color:Color.foreground;font.family:Style.font.family;font.pixelSize:11;lineHeight:1.2}
+                                Text {text:root.label(root.report.state);color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:22}
+                                Text {text:root.report.battery===undefined?"—":root.report.battery+"%";color:Commons.Color.accent;font.family:Style.font.family;font.pixelSize:28;font.bold:true}
+                                Text {text:"Clean water · "+root.label(root.report.cleanWater)+"\nDirty water · "+root.label(root.report.dirtyWater);color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:11;lineHeight:1.2}
                                 Text {width:parent.width;text:"Tank flags, not fill levels.\nWash: "+(root.report.washing===0?"idle":root.label(root.report.washing))+" · Dry: "+(root.report.drying===0?"idle":root.label(root.report.drying));color:root.muted;font.family:Style.font.family;font.pixelSize:10;wrapMode:Text.WordWrap}
                                 Row {spacing:5;Repeater {model:["Rooms","Floor","Zone"];RockButton {required property string modelData;required property int index;text:modelData;selected:root.scope===index;onClicked:{root.scope=index;if(index===1)root.passes=1}}}}
                                 Text {text:"CLEANING MODE";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
@@ -482,7 +483,7 @@ Ui.Panel {
                     }
                     Column {
                         width:parent.width;visible:root.tab===0;spacing:8
-                        Text {text:"Saved Roborock routines";color:Color.foreground;font.family:Style.font.family;font.pixelSize:18}
+                        Text {text:"Saved Roborock routines";color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:18}
                         Text {width:parent.width;text:root.report.routinesAvailable ? ((root.report.routines||[]).length ? "Review steps and physical floor in the official app before requesting a routine. Routine steps are not available here." : "No saved routines on this device.") : "Routines unavailable. Refresh to retry.";color:root.muted;font.family:Style.font.family;font.pixelSize:11;wrapMode:Text.WordWrap}
                         Flow {width:parent.width;spacing:6
                             Repeater {model:root.report.routines||[]
@@ -500,12 +501,12 @@ Ui.Panel {
                         width:parent.width
                         spacing:12
                         visible:root.tab===2
-                        Text {text:"A little care.";color:Color.foreground;font.family:Style.font.family;font.pixelSize:22}
+                        Text {text:"A little care.";color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:22}
                         Repeater {model:[{key:"main_brush",name:"Main brush"},{key:"side_brush",name:"Side brush"},{key:"filter",name:"Filter"},{key:"sensor",name:"Sensors"}];Rectangle {
                             required property var modelData
-                            width:body.width;height:100;radius:5;color:Qt.rgba(Color.foreground.r,Color.foreground.g,Color.foreground.b,0.045)
-                            Text {anchors{left:parent.left;verticalCenter:parent.verticalCenter;leftMargin:14} text:modelData.name;color:Color.foreground;font.family:Style.font.family;font.pixelSize:13}
-                            Text {anchors{right:parent.right;verticalCenter:parent.verticalCenter;rightMargin:14} text:root.report.consumables && root.report.consumables[modelData.key]!==undefined && root.report.consumables[modelData.key]!==null?root.report.consumables[modelData.key]+" h remaining"+(root.report.maintenance && root.report.maintenance[modelData.key] && root.report.maintenance[modelData.key].percent!==null?" · "+root.report.maintenance[modelData.key].percent+"%":""):"Unknown";color:Color.accent;font.family:Style.font.family;font.pixelSize:13}
+                            width:body.width;height:100;radius:5;color:Qt.rgba(Commons.Color.foreground.r,Commons.Color.foreground.g,Commons.Color.foreground.b,0.045)
+                            Text {anchors{left:parent.left;verticalCenter:parent.verticalCenter;leftMargin:14} text:modelData.name;color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:13}
+                            Text {anchors{right:parent.right;verticalCenter:parent.verticalCenter;rightMargin:14} text:root.report.consumables && root.report.consumables[modelData.key]!==undefined && root.report.consumables[modelData.key]!==null?root.report.consumables[modelData.key]+" h remaining"+(root.report.maintenance && root.report.maintenance[modelData.key] && root.report.maintenance[modelData.key].percent!==null?" · "+root.report.maintenance[modelData.key].percent+"%":""):"Unknown";color:Commons.Color.accent;font.family:Style.font.family;font.pixelSize:13}
                             RockButton {
                                 anchors {left:parent.left;bottom:parent.bottom;margins:12}
                                 text:"Reset after "+(modelData.key==="sensor"?"cleaning":"replacement")+"…"
@@ -519,8 +520,8 @@ Ui.Panel {
                         width:parent.width
                         spacing:15
                         visible:root.tab===3
-                        Text {text:"Your Roborock, on your desktop.";color:Color.foreground;font.family:Style.font.family;font.pixelSize:22}
-                        Text {width:parent.width;text:"This is a separate native app window, opened from the application launcher or bar icon. Resize, tile or move it between workspaces like any other app. A private Python helper talks to Roborock. No browser, WebView or web server.";color:Color.foreground;font.family:Style.font.family;font.pixelSize:12;wrapMode:Text.WordWrap}
+                        Text {text:"Your Roborock, on your desktop.";color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:22}
+                        Text {width:parent.width;text:"This is a separate native app window, opened from the application launcher or bar icon. Resize, tile or move it between workspaces like any other app. A private Python helper talks to Roborock. No browser, WebView or web server.";color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:12;wrapMode:Text.WordWrap}
                         LoginPane {
                             id: loginForm
                             width:parent.width
@@ -534,7 +535,7 @@ Ui.Panel {
                     }
                     Column {
                         width:parent.width;spacing:10;visible:root.tab===3
-                        Text {text:"DEVICE SETTINGS";color:Color.foreground;font.family:Style.font.family;font.pixelSize:16}
+                        Text {text:"DEVICE SETTINGS";color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:16}
                         Text {width:parent.width;text:"Every change needs review and the safety lock. DND uses the robot’s existing time window; edit that window in the official app. Times are robot-local.";color:root.muted;wrapMode:Text.WordWrap;font.pixelSize:11}
                         Repeater {
                             model:["volume","dnd","child_lock"]
@@ -542,7 +543,7 @@ Ui.Panel {
                                 required property string modelData
                                 property var setting:(root.report.deviceSettings||{})[modelData]
                                 width:parent.width;spacing:5
-                                Text {text:parent.modelData.replace(/_/g," ")+" · "+(!parent.setting?"Unavailable":parent.modelData==="volume"?parent.setting.value+"%":parent.setting.value?"On":"Off");color:Color.foreground;font.pixelSize:13}
+                                Text {text:parent.modelData.replace(/_/g," ")+" · "+(!parent.setting?"Unavailable":parent.modelData==="volume"?parent.setting.value+"%":parent.setting.value?"On":"Off");color:Commons.Color.foreground;font.pixelSize:13}
                                 Text {visible:parent.modelData==="dnd" && !!parent.setting;text:parent.setting?"Window "+parent.setting.startHour+":"+String(parent.setting.startMinute).padStart(2,"0")+" – "+parent.setting.endHour+":"+String(parent.setting.endMinute).padStart(2,"0"):"";color:root.muted;font.pixelSize:11}
                                 Row {
                                     spacing:6
@@ -561,7 +562,7 @@ Ui.Panel {
                     }
                     Column {
                         width:parent.width;spacing:8;visible:root.tab===3
-                        Text {text:"CLEANING PREFERENCES";color:Color.foreground;font.pixelSize:16}
+                        Text {text:"CLEANING PREFERENCES";color:Commons.Color.foreground;font.pixelSize:16}
                         Text {width:parent.width;text:"Model-reported options only. Changes require review and the safety lock; physical effect is untested. These are robot-wide preferences, not per-room overrides.";color:root.muted;font.pixelSize:11;wrapMode:Text.WordWrap}
                         Repeater {
                             model:["suction","water","mop_route"]
@@ -570,7 +571,7 @@ Ui.Panel {
                                 property string preferenceKey:modelData
                                 property var setting:(root.report.cleaningSettings||{})[modelData]
                                 width:parent.width;spacing:5
-                                Text {text:parent.preferenceKey.replace(/_/g," ")+" · "+(parent.setting?parent.setting.options.filter(function(o){return o.value===parent.setting.value}).map(function(o){return o.label}).join(""):"Unavailable");color:Color.foreground;font.pixelSize:13}
+                                Text {text:parent.preferenceKey.replace(/_/g," ")+" · "+(parent.setting?parent.setting.options.filter(function(o){return o.value===parent.setting.value}).map(function(o){return o.label}).join(""):"Unavailable");color:Commons.Color.foreground;font.pixelSize:13}
                                 Flow {
                                     width:parent.width;spacing:6
                                     Repeater {
@@ -587,7 +588,7 @@ Ui.Panel {
                     }
                     Column {
                         width:parent.width;spacing:8;visible:root.tab===3
-                        Text {text:"DOCK CYCLES";color:Color.foreground;font.pixelSize:16}
+                        Text {text:"DOCK CYCLES";color:Commons.Color.foreground;font.pixelSize:16}
                         Text {width:parent.width;text:"Model-declared capabilities, physically untested. Robot must be charging at dock with no warnings. Every cycle requires review and the safety lock.";color:root.muted;wrapMode:Text.WordWrap;font.pixelSize:11}
                         Flow {width:parent.width;spacing:6
                             Repeater {model:["wash","stop_wash","empty","stop_empty","dry","stop_dry"]
@@ -611,20 +612,20 @@ Ui.Panel {
                         height:reviewBody.implicitHeight+28
                         visible:!!root.pending
                         radius:6
-                        color:Qt.rgba(Color.accent.r,Color.accent.g,Color.accent.b,0.13)
-                        border.color:Color.accent
+                        color:Qt.rgba(Commons.Color.accent.r,Commons.Color.accent.g,Commons.Color.accent.b,0.13)
+                        border.color:Commons.Color.accent
                         Column {
                             id:reviewBody
                             anchors{left:parent.left;right:parent.right;top:parent.top;margins:14}
                             spacing:12
-                            Text {text:root.pending && root.pending.action==="clean"?"Review: "+root.current.name+" · "+["Rooms","Whole floor","Zone"][root.scope]+" · "+["Vacuum","Vacuum & mop","Mop"][root.mode]:root.pending && (root.pending.action==="setting" || root.pending.action==="cleaning-setting")?"Review setting: "+root.pending.plan.setting+" → "+root.pending.plan.value:root.pending && root.pending.action==="dock-cycle"?"Review dock cycle: "+root.pending.plan.cycle:"Confirm: "+(root.pending?root.pending.action+(root.pending.action==="reset-consumable"?" · "+root.pending.plan.consumable+" · I have replaced/cleaned this part":""):"");color:Color.foreground;font.family:Style.font.family;font.pixelSize:14}
+                            Text {text:root.pending && root.pending.action==="clean"?"Review: "+root.current.name+" · "+["Rooms","Whole floor","Zone"][root.scope]+" · "+["Vacuum","Vacuum & mop","Mop"][root.mode]:root.pending && (root.pending.action==="setting" || root.pending.action==="cleaning-setting")?"Review setting: "+root.pending.plan.setting+" → "+root.pending.plan.value:root.pending && root.pending.action==="dock-cycle"?"Review dock cycle: "+root.pending.plan.cycle:"Confirm: "+(root.pending?root.pending.action+(root.pending.action==="reset-consumable"?" · "+root.pending.plan.consumable+" · I have replaced/cleaned this part":""):"");color:Commons.Color.foreground;font.family:Style.font.family;font.pixelSize:14}
                             RockButton {visible:!!root.pending && root.pending.action==="clean";text:(root.confirmedFloor?"✓ ":"□ ")+"Robot is physically on "+root.current.name;selected:root.confirmedFloor;onClicked:root.confirmedFloor=!root.confirmedFloor}
-                            Text {text:root.pending && root.pending.action==="import-maps"?"While idle: briefly select each saved map, cache its image, then restore the original selection. No cleaning.":root.writable?"This will operate your robot. Supervise the first test.":"Safety lock or stale state: preview only. No device command can be sent.";color:Color.accent;font.family:Style.font.family;font.pixelSize:11}
+                            Text {text:root.pending && root.pending.action==="import-maps"?"While idle: briefly select each saved map, cache its image, then restore the original selection. No cleaning.":root.writable?"This will operate your robot. Supervise the first test.":"Safety lock or stale state: preview only. No device command can be sent.";color:Commons.Color.accent;font.family:Style.font.family;font.pixelSize:11}
                             RockButton {visible:!!root.pending && !!root.pending.routine;text:((root.pending && root.pending.routine && root.pending.routine.reviewed)?"✓ ":"□ ")+"I checked routine steps and physical floor in the official app";onClicked:{var p=root.pending;p.routine.reviewed=!p.routine.reviewed;root.pending=null;root.pending=p}}
                             Row {spacing:10;RockButton {text:"Cancel";onClicked:root.pending=null} RockButton {text:root.pending && root.pending.action==="import-maps"?"Import maps":action.running?"Sending…":"Send to robot";primary:true;available:root.pending && root.pending.action==="import-maps"?!root.fetching && !root.importing:root.writable && (!root.pending || root.pending.action!=="clean" || root.confirmedFloor);onClicked:{if(root.pending.action==="import-maps"){root.pending=null;root.actionMessage="Importing saved floors…";importer.running=true}else root.submit()}}}
                         }
                     }
-                    Text {width:parent.width;text:root.actionMessage;visible:text!=="";color:Color.accent;font.family:Style.font.family;font.pixelSize:12;wrapMode:Text.WordWrap}
+                    Text {width:parent.width;text:root.actionMessage;visible:text!=="";color:Commons.Color.accent;font.family:Style.font.family;font.pixelSize:12;wrapMode:Text.WordWrap}
                     Text {text:"OmaRock 0.1.0 · Independent community plugin · MIT";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
                 }
             }

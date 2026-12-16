@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Item {
     id: pane
@@ -15,7 +16,7 @@ Item {
         spacing: 18
         Text {
             text: "OMAROCK    /    SETUP"
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: 12
             font.letterSpacing: 2
@@ -23,7 +24,7 @@ Item {
         Text {
             width: parent.width
             text: pane.phase === "installing" ? "Preparing your workspace…" : "Welcome to OmaRock"
-            color: Color.foreground
+            color: Commons.Color.foreground
             font.family: Style.font.family
             font.pixelSize: 26
             font.bold: true
@@ -31,7 +32,7 @@ Item {
         }
         Text {
             width: parent.width
-            color: Color.foreground
+            color: Commons.Color.foreground
             font.family: Style.font.family
             font.pixelSize: 15
             lineHeight: 1.35
@@ -47,12 +48,12 @@ Item {
                 }
             }
         }
-        Rectangle { width: parent.width; height: 1; color: Color.foreground; opacity: 0.16 }
+        Rectangle { width: parent.width; height: 1; color: Commons.Color.foreground; opacity: 0.16 }
         Text {
             width: parent.width
             text: "Next: sign in with an email code or continue with your existing session. Setup never enables robot controls or scheduled cleaning."
             wrapMode: Text.WordWrap
-            color: Color.foreground
+            color: Commons.Color.foreground
             opacity: 0.78
             font.family: Style.font.family
             font.pixelSize: 13

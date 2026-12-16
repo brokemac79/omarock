@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 Column {
     id: pane
     property string python: ""
@@ -34,15 +35,15 @@ Column {
         id: writer
         stdout: StdioCollector {onStreamFinished:{try{var v=JSON.parse(text);pane.message=v.error||"Saved locally. Robot and cloud room names unchanged.";if(!v.error)pane.preferences=v.preferences}catch(e){pane.message="Save failed"}}}
     }
-    Text {text:"Room notebook";color:Color.foreground;font.pixelSize:18}
-    Text {width:parent.width;text:"Private aliases, notes and default modes per floor/room. Defaults only prepare a review; they never start cleaning.";color:Color.foreground;wrapMode:Text.WordWrap;font.pixelSize:11}
+    Text {text:"Room notebook";color:Commons.Color.foreground;font.pixelSize:18}
+    Text {width:parent.width;text:"Private aliases, notes and default modes per floor/room. Defaults only prepare a review; they never start cleaning.";color:Commons.Color.foreground;wrapMode:Text.WordWrap;font.pixelSize:11}
     Flow {
         width:parent.width;spacing:6
         Repeater {model:pane.rooms;RockButton {required property var modelData;text:((pane.preferences[String(pane.floor)+":"+String(modelData.id)]||{}).alias||modelData.name);selected:pane.room===modelData.id;onClicked:pane.edit(modelData.id)}}
     }
     Column {
         width:parent.width;spacing:6;visible:pane.room!==-1
-        Text {text:"Cloud name: "+((pane.rooms.find(function(r){return r.id===pane.room})||{}).name||"Unknown");color:Color.foreground;font.pixelSize:12}
+        Text {text:"Cloud name: "+((pane.rooms.find(function(r){return r.id===pane.room})||{}).name||"Unknown");color:Commons.Color.foreground;font.pixelSize:12}
         TextField {id:alias;width:parent.width;placeholderText:"Local alias (optional)";maximumLength:80}
         TextField {id:notes;width:parent.width;placeholderText:"Room notes (up to 1,000 characters)";maximumLength:1000}
         ComboBox {id:mode;model:["Vacuum","Vacuum & mop","Mop"];width:220}
@@ -53,5 +54,5 @@ Column {
             RockButton {text:"Use saved default";available:!!pane.preferences[String(pane.floor)+":"+String(pane.room)];onClicked:pane.useDefault(pane.room,pane.preferences[String(pane.floor)+":"+String(pane.room)].mode)}
         }
     }
-    Text {width:parent.width;text:pane.message;color:Color.accent;wrapMode:Text.WordWrap}
+    Text {width:parent.width;text:pane.message;color:Commons.Color.accent;wrapMode:Text.WordWrap}
 }
