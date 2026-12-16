@@ -175,7 +175,7 @@ Ui.Panel {
                     anchors {left:parent.left;right:parent.right;bottom:parent.bottom;margins:18}
                     spacing:5
                     Text {text:"OMARCHY EDITION";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
-                    Text {text:"v0.1.0 · MIT";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
+                    Text {text:"v0.2.0 · MIT";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
                 }
             }
             Flickable {
@@ -626,7 +626,7 @@ Ui.Panel {
                         }
                     }
                     Text {width:parent.width;text:root.actionMessage;visible:text!=="";color:Commons.Color.accent;font.family:Style.font.family;font.pixelSize:12;wrapMode:Text.WordWrap}
-                    Text {text:"OmaRock 0.1.0 · Independent community plugin · MIT";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
+                    Text {text:"OmaRock 0.2.0 · Independent community plugin · MIT";color:root.muted;font.family:Style.font.family;font.pixelSize:10}
                 }
             }
         }
