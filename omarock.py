@@ -73,26 +73,29 @@ class Robot:
     def __init__(self):
         self.config = load(CONFIG/'config.json', {})
     async def connect(self):
-        # Reuse the vendor CLI's credential format; credentials never enter the repo.
-        from roborock.cli import RoborockContext
-        self.context = RoborockContext()
-        manager = await self.context.get_device_manager()
-        await manager.ensure_device_manager()
-        devices = list(manager._devices.values())
+        from roborock.devices.device_manager import UserParams, create_device_manager
+        cache = SessionCache(Path.home()/'.roborock')
+        params = UserParams(username=cache.email, user_data=cache.user)
+        self.manager = await create_device_manager(params, cache=cache)
+        devices = await self.manager.get_devices()
         device_id = self.config.get('device_id')
         if device_id:
-            device = await manager.get_device(device_id)
+            device = next((d for d in devices if d.duid == device_id), None)
+            if device is None:
+                raise ValueError('Configured device not found')
         elif len(devices)==1:
             device = devices[0]
         else: raise ValueError(f'Set device_id in {CONFIG}/config.json; multiple or no devices found')
         if not device.v1_properties: raise ValueError('Only Roborock V1 devices are supported in this alpha')
-        account = getattr(self.context.connection_cache().user_data.rriot, "u", None)
+        account = getattr(cache.user.rriot, "u", None)
         self.schedule_target = schedule_target(account, device.duid)
         self.name = device.name
         self.v = device.v1_properties
         await self.v.start()
     async def close(self):
-        if hasattr(self,'context'): await self.context.cleanup()
+        if getattr(self, 'manager', None) is not None:
+            await self.manager.close()
+            self.manager = None
     async def snapshot(self, include_map=False):
         await self.v.status.refresh()
         s=self.v.status
@@ -398,10 +401,37 @@ def write_session_file(path,value):
     finally:
         if name and os.path.exists(name):os.unlink(name)
 
+class SessionCache:
+    """SDK Cache protocol backed by the shared CLI session envelope."""
+    def __init__(self, path):
+        from roborock.data import UserData
+        from roborock.devices.cache import CacheData
+        self.path = path
+        self.record = load(path)
+        if not isinstance(self.record, dict) or not self.record.get('email'):
+            raise ValueError('Sign in to Roborock first')
+        self.email = self.record['email']
+        self.user = UserData.from_dict(self.record.get('userData') or self.record['user_data'])
+        cached = self.record.get('cacheData') or self.record.get('cache_data')
+        self.data = CacheData.from_dict(cached) if cached else CacheData()
+
+    async def get(self):
+        return self.data
+
+    async def set(self, value):
+        # Check for a changed login before writing cached device data.
+        if load(self.path) != self.record:
+            raise ValueError('Roborock session changed; retry')
+        updated = dict(self.record)
+        updated.pop('cache_data', None)
+        updated['cacheData'] = value.as_dict()
+        write_session_file(self.path, updated)
+        self.record = json.loads(json.dumps(updated))
+        self.data = value
+
+
 def store_session(user_data,email):
-    from roborock.cli import ConnectionCache, RoborockContext
-    # Same account-cache format as the vendor CLI, atomic write with mode 0600.
-    write_session_file(RoborockContext.roborock_file,ConnectionCache(user_data=user_data,email=email).as_dict())
+    write_session_file(Path.home()/'.roborock', {'userData': user_data.as_dict(), 'email': email})
 
 async def auth_flow(read,emit,client_factory=None,store=None,timeout=300):
     """Private JSON-lines over stdin/stdout; never echo codes or tokens."""

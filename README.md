@@ -13,22 +13,27 @@
 
 ## Install
 
-Requires Omarchy 4 / Quickshell, uv and Python 3.12+.
+Omarchy 4 / Quickshell, system Python 3 and uv are required. This guide describes 0.2.0. Check that upstream contains this version before using the command: it fetches current HEAD, not a pinned marketplace snapshot.
 
 ```sh
-omarchy plugin add https://github.com/brokemac79/omarock.git
-uv venv --python 3.12 ~/.local/share/omarock/venv
-uv pip install --python ~/.local/share/omarock/venv/bin/python 'python-roborock[cli]==7.23.2'
-omarchy plugin enable io.github.brokemac79.omarock
-mkdir -p ~/.local/share/applications
-cp ~/.config/omarchy/plugins/io.github.brokemac79.omarock/omarock.desktop ~/.local/share/applications/
+omarchy plugin add https://github.com/brokemac79/omarock.git --enable
 ```
 
-No credentials or configuration from the developer are needed. Click the robot bar icon or launch **OmaRock** from the application launcher to open the app window. Middle-click or press R in the panel to refresh; Escape closes the review or app window. The Python environment MUST live outside the plugin tree (Omarchy disallows internal symlinks). No auto-start daemon or listening port is installed.
+1. Choose a bar position and open **OmaRock**. A working existing environment skips setup.
+2. Choose **Install components** or **Not now**. Only approval starts package downloads. Closing after approval does not cancel installation.
+3. Open **Connection** to sign in with an email code. A saved vendor session may reconnect automatically. Control stays locked by default; existing commissioning settings are preserved.
+
+The installer uses uv pip install with required hashes and wheels only (see runtime.lock). It can download Python 3.12 via uv and installs python-roborock 7.23.2 and dependencies in a private environment outside the plugin tree. No root access, service installation or system Python changes. The optional launcher is available by copying omarock.desktop to ~/.local/share/applications/.
+
+New installs use the core SDK (20 pinned packages), not the optional CLI. Existing working CLI environments are reused without uninstalling anything. The shared session format stays the same.
+
+### Recovery
+
+If uv is missing, install it through Omarchy and select **Check again**. For download failures check network access and disk space before retrying. For an incompatible environment, close OmaRock and rename the venv folder or link under ~/.local/share/omarock (or $XDG_DATA_HOME/omarock) to a unique backup name. Keep any runtime-* directories intact. Reopen and check again. Do not remove ~/.roborock to repair Python.
 
 ## Remove
 
-Run `omarchy plugin remove io.github.brokemac79.omarock`. If you copied the desktop launcher, remove `~/.local/share/applications/omarock.desktop` as well. If you manually enabled the optional scheduler, disable and stop its user timer before removing the plugin. The Python environment, configuration and local map/history cache are separate; you can retain them for a reinstall or back up the venv and the two private directories below. The vendor credential cache (`~/.roborock`) may be shared with other Roborock tools and is not removed by the plugin manager.
+Run `omarchy plugin remove io.github.brokemac79.omarock`. If you copied the desktop launcher, remove `~/.local/share/applications/omarock.desktop` as well. If you manually enabled the optional scheduler, disable and stop its user timer before removing the plugin. The Python environment, configuration and local map/history cache are separate; you can retain them for a reinstall or back up the venv, its runtime-* target if linked, and the two private directories below. The vendor credential cache (`~/.roborock`) may be shared with other Roborock tools and is not removed by the plugin manager.
 
 ## Account and private data
 
@@ -91,7 +96,7 @@ Refresh the robot status before saving an enabled schedule. Old unbound jobs and
 jobs for another account or robot cannot dispatch. Delete and recreate a job
 with explicit confirmation to schedule it for a different target.
 
-The systemd user timer in deploy checks once per minute. Surface must be awake,
+The optional systemd timer is distributed separately from the core candidate. When installed it checks once per minute. Surface must be awake,
 signed in and online: these are **not Roborock cloud/device timers**. Missed jobs
 are skipped (no surprise catch-up). No map switching. Current map, battery, errors
 and busy status are checked again before dispatch. Keeping the robot physically
